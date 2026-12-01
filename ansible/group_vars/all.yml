@@ -1,0 +1,10 @@
+#YAML document marker
+---
+
+#Global variables for pa3-report
+
+#Python interpreter used by Ansible
+ansible_python_interpreter: /usr/bin/python3
+
+#Path to generated JSON summary
+summary_path: /out/summary.json

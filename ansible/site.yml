@@ -1,0 +1,79 @@
+#YAML document marker
+---
+#Pa3-report container playbook
+
+#Bootstrap play
+- name: Bootstrap report container
+  hosts: report
+
+#Disabled because requires Python
+  gather_facts: false
+  tasks:
+    - name: Install Python if not already installed
+      #Raw used because python is not already installed, raw does not provide idempotency
+      ansible.builtin.raw: |
+
+        #Checks if python is already installed 
+        if ! command -v python3 >/dev/null 2>&1; then
+
+        #Installs python
+          apt-get update && apt-get install -y python3 && echo PYTHON_INSTALLED
+        fi
+
+      #Stores output of conditional command in a variable
+      register: python_install
+
+      #Ansible report change only if PYTHON_INSTALLED in stdout
+      changed_when: "'PYTHON_INSTALLED' in python_install.stdout"
+
+#Main play
+- name: Configure report container
+  hosts: report
+  tasks:
+    - name: Install nginx
+      #Apt used because Python is present now. Apt provides idempotency
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+
+    - name: Read JSON summary file
+      #Reads file content
+      ansible.builtin.slurp:
+        #Specifies read location with variable defined in all.yml
+        src: "{{ summary_path }}"
+      #Stores result in a variable
+      register: summary_file
+
+    - name: Extract total requests from JSON summary
+      #Creates variable total_requests
+      ansible.builtin.set_fact:
+        #Decodes and extracts number of requests from summary_file register
+        total_requests: "{{ (summary_file.content | b64decode | from_json).total_requests }}"
+
+    - name: Configure nginx site
+      #Processes Jinja2 template, writes config file to target container
+      ansible.builtin.template:
+        src: site.conf.j2
+        dest: /etc/nginx/sites-enabled/default
+      #Reload nginx if config changes
+      notify: Reload nginx
+
+    - name: Generate home page
+      ansible.builtin.template:
+        src: index.html.j2
+        dest: /var/www/html/index.html
+      notify: Reload nginx
+
+    - name: Ensure nginx is running
+      #Manages services on report host (pa3-report container)
+      ansible.builtin.service:
+        name: nginx
+        state: started
+
+  #Called on by notify 
+  handlers:
+    - name: Reload nginx
+      ansible.builtin.service:
+        name: nginx
+        state: reloaded
+
