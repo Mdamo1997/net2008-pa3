@@ -1,3 +1,5 @@
+#Creates variables used in Terraform 
+
 variable "report_port" {
   type    = number
   default = 8800

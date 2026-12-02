@@ -1,3 +1,5 @@
+#Defines output variables accessible outside Terraform  
+
 output "report_url" {
   value = "http://localhost:${var.report_port}"
 }
