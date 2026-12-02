@@ -6,6 +6,7 @@ set -euo pipefail
 
 #Destroys Terraform infrastructure when requested. Allows ./run.sh destroy
 if [[ "${1:-}" == "destroy" ]]; then
+    terraform -chdir=infra init
     terraform -chdir=infra destroy -auto-approve
     exit 0
 fi
